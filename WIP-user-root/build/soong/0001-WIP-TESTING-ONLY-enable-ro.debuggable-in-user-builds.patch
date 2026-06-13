@@ -1,0 +1,27 @@
+From 9c90f099b0ab767c3c12e42fb37e04cde8468597 Mon Sep 17 00:00:00 2001
+From: Ximin Luo <infinity0@pwned.gg>
+Date: Sat, 13 Jun 2026 10:13:26 +0100
+Subject: [PATCH] WIP: TESTING ONLY: enable ro.debuggable in user builds
+
+This should not be necessary for either adb-root nor su-bin, but is used as a
+bisection test to help us track down why specifically it's not working.
+---
+ scripts/gen_build_prop.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/scripts/gen_build_prop.py b/scripts/gen_build_prop.py
+index 6328710..3dfeaf5 100644
+--- a/scripts/gen_build_prop.py
++++ b/scripts/gen_build_prop.py
+@@ -323,7 +323,7 @@ def append_additional_system_props(args):
+     if config["BuildVariant"] == "user":
+       # Disable debugging in plain user builds.
+       props.append("ro.adb.secure=1")
+-      enable_target_debugging = False
++      #enable_target_debugging = False
+       enable_dalvik_lock_contention_logging = False
+     else:
+       # Disable debugging in userdebug builds if PRODUCT_NOT_DEBUGGABLE_IN_USERDEBUG
+-- 
+2.53.0
+

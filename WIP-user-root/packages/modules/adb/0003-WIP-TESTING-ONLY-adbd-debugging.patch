@@ -1,0 +1,86 @@
+From 3df914ee23d8ffefb872dcf149550ec5036019e4 Mon Sep 17 00:00:00 2001
+From: Ximin Luo <infinity0@pwned.gg>
+Date: Sat, 6 Jun 2026 15:18:28 +0100
+Subject: [PATCH 3/5] WIP: TESTING ONLY: adbd debugging
+
+---
+ daemon/main.cpp | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/daemon/main.cpp b/daemon/main.cpp
+index fa3fec0..e443df3 100644
+--- a/daemon/main.cpp
++++ b/daemon/main.cpp
+@@ -35,6 +35,7 @@
+ #include <android-base/properties.h>
+ #include <android-base/stringprintf.h>
+ #include <android-base/strings.h>
++#include <android/log.h>
+ 
+ #if defined(__ANDROID__)
+ #include <libminijail.h>
+@@ -91,6 +92,7 @@ static bool should_drop_privileges() {
+ }
+ 
+ static void drop_privileges() {
++    __android_log_print(ANDROID_LOG_ERROR, "ADBD", "STAGE 3");
+     ScopedMinijail jail(minijail_new());
+ 
+     // Add extra groups:
+@@ -137,6 +139,7 @@ static void drop_privileges() {
+         minijail_change_uid(jail.get(), AID_SHELL);
+         // minijail_enter() will abort if any priv-dropping step fails.
+         minijail_enter(jail.get());
++        __android_log_print(ANDROID_LOG_ERROR, "ADBD", "STAGE 4a");
+ 
+         // Whenever ambient capabilities are being used, minijail cannot
+         // simultaneously drop the bounding capability set to just
+@@ -167,6 +170,7 @@ static void drop_privileges() {
+     } else {
+         // minijail_enter() will abort if any priv-dropping step fails.
+         minijail_enter(jail.get());
++        __android_log_print(ANDROID_LOG_ERROR, "ADBD", "STAGE 4b");
+ 
+         if (root_seclabel != nullptr) {
+             if (selinux_android_setcon(root_seclabel) < 0) {
+@@ -206,6 +210,7 @@ static void setup_adb(const std::vector<std::string>& addrs) {
+ }
+ 
+ int adbd_main() {
++    __android_log_print(ANDROID_LOG_ERROR, "ADBD", "STAGE 1");
+     umask(0);
+ 
+     signal(SIGPIPE, SIG_IGN);
+@@ -239,6 +244,7 @@ int adbd_main() {
+         D("Warning: ADB_EXTERNAL_STORAGE is not set.  Leaving EXTERNAL_STORAGE"
+           " unchanged.\n");
+     }
++    __android_log_print(ANDROID_LOG_ERROR, "ADBD", "STAGE 2");
+ 
+ #if defined(__ANDROID__)
+     drop_privileges();
+@@ -256,11 +262,13 @@ int adbd_main() {
+     bool is_usb = false;
+ 
+ #if defined(__ANDROID__)
++    __android_log_print(ANDROID_LOG_ERROR, "ADBD", "STAGE 5a USB init start");
+     if (access(USB_FFS_ADB_EP0, F_OK) == 0) {
+         // Listen on USB.
+         usb_init();
+         is_usb = true;
+     }
++    __android_log_print(ANDROID_LOG_ERROR, "ADBD", "STAGE 5b USB init finish");
+ #endif
+ 
+     // If one of these properties is set, also listen on that port.
+@@ -307,6 +315,7 @@ int adbd_main() {
+     D("adbd_main(): post init_jdwp()");
+ 
+     D("Event loop starting");
++    __android_log_print(ANDROID_LOG_ERROR, "ADBD", "EVENT LOOP STARTING");
+     fdevent_loop();
+ 
+     return 0;
+-- 
+2.53.0
+

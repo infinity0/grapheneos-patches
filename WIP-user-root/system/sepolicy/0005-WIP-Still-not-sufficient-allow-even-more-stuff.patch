@@ -1,0 +1,128 @@
+From fad7cbfd3217f0b7bc9a334c066cce88099e93ff Mon Sep 17 00:00:00 2001
+From: Ximin Luo <infinity0@pwned.gg>
+Date: Sat, 6 Jun 2026 17:52:36 +0100
+Subject: [PATCH 5/5] WIP: Still not sufficient, allow even more stuff
+
+---
+ private/app.te           | 2 --
+ private/domain.te        | 8 ++++----
+ private/logd.te          | 2 +-
+ private/ot_ctl.te        | 2 --
+ private/ot_daemon.te     | 2 +-
+ private/system_server.te | 2 +-
+ 6 files changed, 7 insertions(+), 11 deletions(-)
+
+diff --git a/private/app.te b/private/app.te
+index b5c5365..15ad303 100644
+--- a/private/app.te
++++ b/private/app.te
+@@ -15,7 +15,6 @@ r_dir_file({
+   -untrusted_app_all
+ }, proc_net_type)
+ # audit access for all these non-core app domains.
+-userdebug_or_eng(`
+   auditallow {
+     appdomain
+     -ephemeral_app
+@@ -29,7 +28,6 @@ userdebug_or_eng(`
+     -system_app
+     -untrusted_app_all
+   } proc_net_type:{ dir file lnk_file } { getattr open read };
+-')
+ 
+ # Allow apps to read the Test Harness Mode property. This property is used in
+ # the implementation of ActivityManager.isDeviceInTestHarnessMode()
+diff --git a/private/domain.te b/private/domain.te
+index b76f50b..b54c86b 100644
+--- a/private/domain.te
++++ b/private/domain.te
+@@ -559,8 +559,8 @@ neverallow {
+     domain
+     -init
+     -vendor_init
+-    userdebug_or_eng(`-dumpstate')
+-    userdebug_or_eng(`-system_server')
++    -dumpstate
++    -system_server
+ } binderfs_logs_transactions:file no_rw_file_perms;
+ 
+ # Binderfs transaction history is less sensitive than transactions, but it
+@@ -735,7 +735,7 @@ neverallow * init:binder *;
+ neverallow * vendor_init:binder *;
+ 
+ # Binderfs logs contain sensitive information about other processes.
+-neverallow { domain -dumpstate -init -vendor_init userdebug_or_eng(`-domain') } { binderfs_logs binderfs_logs_proc }:file no_rw_file_perms;
++neverallow { domain -dumpstate -init -vendor_init -domain } { binderfs_logs binderfs_logs_proc }:file no_rw_file_perms;
+ neverallow { domain -dumpstate -init -vendor_init -system_server } binderfs_logs_stats:file no_rw_file_perms;
+ 
+ # Don't allow raw read/write/open access to block_device
+@@ -1368,7 +1368,7 @@ neverallow {
+ # Nobody should be able to execute su on user builds.
+ # On userdebug/eng builds, only dumpstate, shell, and
+ # su itself execute su.
+-neverallow { domain userdebug_or_eng(`-dumpstate -shell -su -overlay_remounter') } su_exec:file no_x_file_perms;
++neverallow { domain -shell -su userdebug_or_eng(`-dumpstate -overlay_remounter') } su_exec:file no_x_file_perms;
+ 
+ # Do not allow the introduction of new execmod rules. Text relocations
+ # and modification of executable pages are unsafe.
+diff --git a/private/logd.te b/private/logd.te
+index 41d968c..12957da 100644
+--- a/private/logd.te
++++ b/private/logd.te
+@@ -13,7 +13,7 @@ neverallow logd {
+   # shell_data_file access is needed to dump bugreports
+   -shell_data_file
+   -ashmem_compat_memfd
+-  userdebug_or_eng(`-coredump_file -misc_logd_file')
++  -coredump_file -misc_logd_file
+   with_native_coverage(`-method_trace_data_file')
+ }:file { create write append };
+ 
+diff --git a/private/ot_ctl.te b/private/ot_ctl.te
+index 7325ce5..1c5220c 100644
+--- a/private/ot_ctl.te
++++ b/private/ot_ctl.te
+@@ -6,7 +6,5 @@ type ot_ctl, domain, coredomain;
+ type ot_ctl_exec, exec_type, file_type, system_file_type;
+ 
+ # ot-ctl is available in only userdebug or eng build
+-userdebug_or_eng(`
+   # ot-ctl connects to ot-daemon via the socket
+   allow ot_ctl ot_daemon_socket:sock_file rw_file_perms;
+-')
+diff --git a/private/ot_daemon.te b/private/ot_daemon.te
+index 04cb70f..e4ddc14 100644
+--- a/private/ot_daemon.te
++++ b/private/ot_daemon.te
+@@ -47,7 +47,7 @@ allow ot_daemon dumpstate:fifo_file write;
+ neverallow {
+   domain
+   -ot_daemon
+-  userdebug_or_eng(`-ot_ctl')
++  -ot_ctl
+   -init
+   -vendor_init
+ } ot_daemon_socket:sock_file *;
+diff --git a/private/system_server.te b/private/system_server.te
+index c515727..2a9fe8e 100644
+--- a/private/system_server.te
++++ b/private/system_server.te
+@@ -1180,7 +1180,6 @@ allow system_server mnt_expand_file:dir r_dir_perms;
+ allow system_server fingerprintd_data_file:dir { r_dir_perms remove_name rmdir relabelto write };
+ allow system_server fingerprintd_data_file:file { getattr unlink };
+ 
+-userdebug_or_eng(`
+   # Allow system server to create and write method traces in /data/misc/trace.
+   allow system_server method_trace_data_file:dir w_dir_perms;
+   allow system_server method_trace_data_file:file { create w_file_perms };
+@@ -1188,6 +1187,7 @@ userdebug_or_eng(`
+   # Allow system server to read dmesg
+   allow system_server kernel:system syslog_read;
+ 
++userdebug_or_eng(`
+   # Allow writing and removing window traces in /data/misc/wmtrace.
+   allow system_server wm_trace_data_file:dir rw_dir_perms;
+   allow system_server wm_trace_data_file:file { getattr setattr create unlink w_file_perms };
+-- 
+2.53.0
+

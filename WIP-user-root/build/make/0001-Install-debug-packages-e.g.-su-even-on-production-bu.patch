@@ -1,0 +1,25 @@
+From 2c768c434489da88eac76768aa6b07eec3f34272 Mon Sep 17 00:00:00 2001
+From: Ximin Luo <infinity0@pwned.gg>
+Date: Fri, 5 Jun 2026 14:07:51 +0100
+Subject: [PATCH] Install debug packages e.g. su even on production builds
+
+---
+ core/main.mk | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/core/main.mk b/core/main.mk
+index 23a50d0..bb95701 100644
+--- a/core/main.mk
++++ b/core/main.mk
+@@ -996,7 +996,7 @@ define product-installed-modules
+   $(eval _pif_modules := \
+     $(call get-product-var,$(1),PRODUCT_PACKAGES) \
+     $(if $(filter eng,$(tags_to_install)),$(call get-product-var,$(1),PRODUCT_PACKAGES_ENG)) \
+-    $(if $(filter debug,$(tags_to_install)),$(call get-product-var,$(1),PRODUCT_PACKAGES_DEBUG)) \
++    $(call get-product-var,$(1),PRODUCT_PACKAGES_DEBUG) \
+     $(if $(filter tests,$(tags_to_install)),$(call get-product-var,$(1),PRODUCT_PACKAGES_TESTS)) \
+     $(if $(filter asan,$(tags_to_install)),$(call get-product-var,$(1),PRODUCT_PACKAGES_DEBUG_ASAN)) \
+     $(if $(filter java_coverage,$(tags_to_install)),$(call get-product-var,$(1),PRODUCT_PACKAGES_DEBUG_JAVA_COVERAGE)) \
+-- 
+2.53.0
+

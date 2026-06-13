@@ -1,0 +1,70 @@
+From e15e297054c3fab823f8be5ab6dd6319e25660f3 Mon Sep 17 00:00:00 2001
+From: Ximin Luo <infinity0@pwned.gg>
+Date: Sat, 13 Jun 2026 10:22:49 +0100
+Subject: [PATCH] WIP: TESTING ONLY: su: extra debugging info
+
+---
+ su/su.cpp | 33 +++++++++++++++++++++++++++++++++
+ 1 file changed, 33 insertions(+)
+
+diff --git a/su/su.cpp b/su/su.cpp
+index 1a1ab6b..080ac9a 100644
+--- a/su/su.cpp
++++ b/su/su.cpp
+@@ -23,6 +23,10 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <unistd.h>
++#include <sys/types.h>
++#include <sys/capability.h>
++#include <sys/prctl.h>
++#include <linux/securebits.h>
+ 
+ #include <private/android_filesystem_config.h>
+ 
+@@ -79,6 +83,34 @@ void extract_uidgids(const char* uidgids, uid_t* uid, gid_t* gid, gid_t* gids, i
+     free(clobberablegids);
+ }
+ 
++static void dump_debug_state(const char *tag)
++{
++    uid_t ruid, euid, suid;
++    gid_t rgid, egid, sgid;
++
++    getresuid(&ruid, &euid, &suid);
++    getresgid(&rgid, &egid, &sgid);
++
++    printf("\n===== SU DEBUG [%s] =====\n", tag);
++
++    printf("UIDs: r=%d e=%d s=%d\n", ruid, euid, suid);
++    printf("GIDs: r=%d e=%d s=%d\n", rgid, egid, sgid);
++    //printf("ruid=%d euid=%d fsuid=%d\n", getuid(), geteuid(), getfsuid());
++
++    printf("\nNoNewPrivs:\n");
++    system("grep NoNewPrivs /proc/self/status");
++
++    printf("\nSELinux context:\n");
++    system("cat /proc/self/attr/current");
++
++    printf("\nPID caps (raw dump):\n");
++    system("cat /proc/self/status | grep Cap");
++
++    printf("\nSecureBits:\n");
++    printf("securebits=0x%x\n", prctl(PR_GET_SECUREBITS));
++    printf("=========================\n\n");
++}
++
+ int main(int argc, char** argv) {
+     uid_t current_uid = getuid();
+     if (current_uid != AID_ROOT && current_uid != AID_SHELL) error(1, 0, "not allowed");
+@@ -114,6 +146,7 @@ int main(int argc, char** argv) {
+         ++argv;
+     }
+ 
++    dump_debug_state("before setgid");
+     if (setgid(gid)) error(1, errno, "setgid failed");
+     if (setuid(uid)) error(1, errno, "setuid failed");
+ 
+-- 
+2.53.0
+

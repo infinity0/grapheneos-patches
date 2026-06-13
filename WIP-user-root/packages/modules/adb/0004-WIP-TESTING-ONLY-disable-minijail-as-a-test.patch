@@ -1,0 +1,63 @@
+From 75d76069fe86bec20a9fea235872ee99ea5231c9 Mon Sep 17 00:00:00 2001
+From: Ximin Luo <infinity0@pwned.gg>
+Date: Sat, 6 Jun 2026 11:00:31 +0100
+Subject: [PATCH 4/5] WIP: TESTING ONLY: disable minijail as a test
+
+---
+ daemon/main.cpp | 16 ++++++++--------
+ 1 file changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/daemon/main.cpp b/daemon/main.cpp
+index e443df3..99bd9bf 100644
+--- a/daemon/main.cpp
++++ b/daemon/main.cpp
+@@ -93,7 +93,7 @@ static bool should_drop_privileges() {
+ 
+ static void drop_privileges() {
+     __android_log_print(ANDROID_LOG_ERROR, "ADBD", "STAGE 3");
+-    ScopedMinijail jail(minijail_new());
++    //ScopedMinijail jail(minijail_new());
+ 
+     // Add extra groups:
+     // AID_ADB to access the USB driver
+@@ -113,7 +113,7 @@ static void drop_privileges() {
+                       AID_NET_BT,       AID_NET_BT_ADMIN, AID_SDCARD_R, AID_SDCARD_RW,
+                       AID_NET_BW_STATS, AID_READPROC,     AID_UHID,     AID_EXT_DATA_RW,
+                       AID_EXT_OBB_RW,   AID_READTRACEFS};
+-    minijail_set_supplementary_gids(jail.get(), arraysize(groups), groups);
++    //minijail_set_supplementary_gids(jail.get(), arraysize(groups), groups);
+ 
+     // Don't run as root if running in secure mode.
+     if (should_drop_privileges()) {
+@@ -131,14 +131,14 @@ static void drop_privileges() {
+             // Note: the adbd will drop it's effective capabilities several lines below, while the
+             // /system/bin/sh process spawned from adbd will run as non-root uid, hence won't be
+             // able to use the CAP_SYS_NICE capability in the first place.
+-            minijail_use_caps(jail.get(), CAP_TO_MASK(CAP_SETUID) | CAP_TO_MASK(CAP_SETGID) |
+-                                                  CAP_TO_MASK(CAP_SYS_NICE));
++            //minijail_use_caps(jail.get(), CAP_TO_MASK(CAP_SETUID) | CAP_TO_MASK(CAP_SETGID) |
++            //                                      CAP_TO_MASK(CAP_SYS_NICE));
+         }
+ 
+-        minijail_change_gid(jail.get(), AID_SHELL);
+-        minijail_change_uid(jail.get(), AID_SHELL);
++        //minijail_change_gid(jail.get(), AID_SHELL);
++        //minijail_change_uid(jail.get(), AID_SHELL);
+         // minijail_enter() will abort if any priv-dropping step fails.
+-        minijail_enter(jail.get());
++        //minijail_enter(jail.get());
+         __android_log_print(ANDROID_LOG_ERROR, "ADBD", "STAGE 4a");
+ 
+         // Whenever ambient capabilities are being used, minijail cannot
+@@ -169,7 +169,7 @@ static void drop_privileges() {
+         }
+     } else {
+         // minijail_enter() will abort if any priv-dropping step fails.
+-        minijail_enter(jail.get());
++        //minijail_enter(jail.get());
+         __android_log_print(ANDROID_LOG_ERROR, "ADBD", "STAGE 4b");
+ 
+         if (root_seclabel != nullptr) {
+-- 
+2.53.0
+

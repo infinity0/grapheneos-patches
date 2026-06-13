@@ -1,0 +1,135 @@
+From 016e844b10797f0b70020f8c516dd0d7ef7e60c1 Mon Sep 17 00:00:00 2001
+From: Ximin Luo <infinity0@pwned.gg>
+Date: Sat, 6 Jun 2026 13:34:11 +0100
+Subject: [PATCH 3/5] WIP: Selectively apply allowances to help adb run as root
+ on production builds
+
+---
+ private/adbd.te   | 6 ------
+ private/domain.te | 2 +-
+ private/init.te   | 2 +-
+ private/su.te     | 5 -----
+ public/te_macros  | 4 ++--
+ 5 files changed, 4 insertions(+), 15 deletions(-)
+
+diff --git a/private/adbd.te b/private/adbd.te
+index 6bef6f8..7a2b2b8 100644
+--- a/private/adbd.te
++++ b/private/adbd.te
+@@ -15,9 +15,7 @@ allow adbd self:vsock_socket { create_socket_perms_no_ioctl listen accept };
+ allow adbd self:process setcurrent;
+ allow adbd adbd_tradeinmode:process dyntransition;
+ 
+-userdebug_or_eng(`
+   allow adbd su:process dyntransition;
+-')
+ 
+ # When 'adb shell' is executed in recovery mode, adbd explicitly
+ # switches into shell domain using setcon() because the shell executable
+@@ -91,10 +89,8 @@ set_prop(adbd, adbd_tradeinmode_prop)
+ set_prop(adbd, ctl_mdnsd_prop)
+ 
+ # Read device's overlayfs related properties and files
+-userdebug_or_eng(`
+   get_prop(adbd, persistent_properties_ready_prop)
+   r_dir_file(adbd, sysfs_dt_firmware_android)
+-')
+ 
+ # Run /system/bin/bu
+ allow adbd system_file:file rx_file_perms;
+@@ -117,13 +113,11 @@ hal_client_domain(adbd, hal_graphics_allocator)
+ allow adbd adb_keys_file:dir search;
+ allow adbd adb_keys_file:file r_file_perms;
+ 
+-userdebug_or_eng(`
+   # Write debugging information to /data/adb
+   # when persist.adb.trace_mask is set
+   # https://code.google.com/p/android/issues/detail?id=72895
+   allow adbd adb_data_file:dir rw_dir_perms;
+   allow adbd adb_data_file:file create_file_perms;
+-')
+ 
+ # ndk-gdb invokes adb forward to forward the gdbserver socket.
+ allow adbd app_data_file:dir search;
+diff --git a/private/domain.te b/private/domain.te
+index 77097d2..b76f50b 100644
+--- a/private/domain.te
++++ b/private/domain.te
+@@ -32,7 +32,6 @@ allow domain self:unix_stream_socket { create_stream_socket_perms connectto };
+ # Inherit or receive open files from others.
+ allow domain init:fd use;
+ 
+-userdebug_or_eng(`
+   allow domain su:fd use;
+   allow domain su:unix_stream_socket { connectto getattr getopt read write shutdown };
+   allow domain su:unix_dgram_socket sendto;
+@@ -46,6 +45,7 @@ userdebug_or_eng(`
+   # allow "gdbserver --attach" to work for su.
+   allow domain su:process sigchld;
+ 
++userdebug_or_eng(`
+   # Allow writing coredumps to /cores/*
+   allow domain coredump_file:file create_file_perms;
+   allow domain coredump_file:dir ra_dir_perms;
+diff --git a/private/init.te b/private/init.te
+index 4e5d668..864edec 100644
+--- a/private/init.te
++++ b/private/init.te
+@@ -28,12 +28,12 @@ domain_trans(init, { rootfs toolbox_exec }, modprobe)
+ userdebug_or_eng(`
+   # case where logpersistd is actually logcat -f in logd context (nee: logcatd)
+   domain_auto_trans(init, logcat_exec, logpersist)
++')
+ 
+   # allow init to execute services marked with seclabel u:r:su:s0 in userdebug/eng
+   allow init su:process transition;
+   dontaudit init su:process noatsecure;
+   allow init su:process { siginh rlimitinh };
+-')
+ 
+ # Allow init to figure out name of dm-device from it's /dev/block/dm-XX path.
+ # This is useful in case of remounting ext4 userdata into checkpointing mode,
+diff --git a/private/su.te b/private/su.te
+index fae9b98..f0e36fe 100644
+--- a/private/su.te
++++ b/private/su.te
+@@ -1,4 +1,3 @@
+-userdebug_or_eng(`
+   typeattribute su coredomain;
+ 
+   domain_auto_trans(shell, su_exec, su)
+@@ -23,9 +22,6 @@ userdebug_or_eng(`
+   # own domain.
+   virtualizationservice_use(su)
+ 
+-  # su is also permissive to permit setenforce.
+-  permissive su;
+-
+   app_domain(su)
+ 
+   # Do not audit accesses to keystore2 namespace for the su domain.
+@@ -134,4 +130,3 @@ userdebug_or_eng(`
+   typeattribute su hal_wifi_client;
+   typeattribute su hal_wifi_hostapd_client;
+   typeattribute su hal_wifi_supplicant_client;
+-')
+diff --git a/public/te_macros b/public/te_macros
+index 849c8fd..074b267 100644
+--- a/public/te_macros
++++ b/public/te_macros
+@@ -604,10 +604,10 @@ define(`not_compatible_property', ifelse(target_compatible_property, `true', , $
+ # Userdebug or eng builds
+ # SELinux rules which apply only to userdebug or eng builds
+ #
+-define(`userdebug_or_eng', ifelse(target_build_variant, `eng', $1, ifelse(target_build_variant, `userdebug', $1,
++define(`userdebug_or_eng', ifelse($1, `-su', `-su', ifelse(target_build_variant, `eng', $1, ifelse(target_build_variant, `userdebug', $1,
+ #
+ # SUPPRESSED_BY_USERDEBUG_OR_ENG -- this marker is used by CTS -- do not modify
+-)))
++))))
+ 
+ #####################################
+ # asan builds
+-- 
+2.53.0
+

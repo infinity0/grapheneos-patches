@@ -1,0 +1,88 @@
+From c276c4e454afa1b984ddc0d784d099826d8c2139 Mon Sep 17 00:00:00 2001
+From: Ximin Luo <infinity0@pwned.gg>
+Date: Sat, 6 Jun 2026 13:40:25 +0100
+Subject: [PATCH 4/5] WIP: Previous commit not sufficient, selectively allow
+ more su-related stuff
+
+---
+ private/dumpstate.te     | 2 --
+ private/llkd.te          | 2 --
+ private/system_server.te | 2 --
+ public/te_macros         | 4 ----
+ 4 files changed, 10 deletions(-)
+
+diff --git a/private/dumpstate.te b/private/dumpstate.te
+index 081c8af..80e16bf 100644
+--- a/private/dumpstate.te
++++ b/private/dumpstate.te
+@@ -263,9 +263,7 @@ allow dumpstate {
+ 
+ # On userdebug, dumpstate may fork and execute a command as su. Make sure the
+ # timeout logic is allowed to terminate the child process if necessary.
+-userdebug_or_eng(`
+   allow dumpstate su:process { signal sigkill };
+-')
+ 
+ # Connect to tombstoned to intercept dumps.
+ unix_socket_connect(dumpstate, tombstoned_intercept, tombstoned)
+diff --git a/private/llkd.te b/private/llkd.te
+index 9c96dfb..57f6d8e 100644
+--- a/private/llkd.te
++++ b/private/llkd.te
+@@ -19,7 +19,6 @@ allow llkd self:global_capability_class_set ipc_lock;
+ allow llkd domain:process sigkill;
+ 
+ # read stack to check for Live Lock
+-userdebug_or_eng(`
+   allow llkd {
+     domain
+     -apexd
+@@ -30,7 +29,6 @@ userdebug_or_eng(`
+     -ueventd
+     -vendor_init
+   }:process ptrace;
+-')
+ 
+ # live lock watchdog process allowed to look through /proc/
+ allow llkd domain:dir r_dir_perms;
+diff --git a/private/system_server.te b/private/system_server.te
+index baa6bae..c515727 100644
+--- a/private/system_server.te
++++ b/private/system_server.te
+@@ -608,9 +608,7 @@ allow system_server tombstoned:fd use;
+ allow system_server dumpstate:fifo_file append;
+ allow system_server incidentd:fifo_file append;
+ # Write to a pipe created from `adb shell` (for debuggerd -j `pidof system_server`)
+-userdebug_or_eng(`
+   allow system_server su:fifo_file append;
+-')
+ 
+ # Allow system_server to read pipes from incidentd (used to deliver incident reports
+ # to dropbox)
+diff --git a/public/te_macros b/public/te_macros
+index 074b267..12a0c4b 100644
+--- a/public/te_macros
++++ b/public/te_macros
+@@ -643,9 +643,7 @@ $1
+ # Fallback crash handling for processes that can't exec crash_dump (e.g. because of seccomp).
+ #
+ define(`crash_dump_fallback', `
+-userdebug_or_eng(`
+   allow $1 su:fifo_file append;
+-')
+ allow $1 anr_data_file:file append;
+ allow $1 dumpstate:fd use;
+ allow $1 incidentd:fd use;
+@@ -740,9 +738,7 @@ define(`add_service', `
+ 
+   # On debug builds with root, allow binder services to use binder over TCP.
+   # Not using rw_socket_perms_no_ioctl to avoid granting too many permissions.
+-  userdebug_or_eng(`
+     allow $1 su:tcp_socket { accept getopt read write };
+-  ')
+ ')
+ 
+ ###########################################
+-- 
+2.53.0
+
