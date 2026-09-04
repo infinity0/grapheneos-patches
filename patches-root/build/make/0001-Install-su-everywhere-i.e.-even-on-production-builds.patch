@@ -1,0 +1,24 @@
+From 84a798540dcb48e85ac69eb7f331b7d7151d02f5 Mon Sep 17 00:00:00 2001
+From: Ximin Luo <infinity0@pwned.gg>
+Date: Fri, 4 Sep 2026 09:14:28 +0100
+Subject: [PATCH] Install su everywhere, i.e. even on production builds
+
+---
+ target/product/base_system.mk | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/target/product/base_system.mk b/target/product/base_system.mk
+index 2f2ccc9..97b3d10 100644
+--- a/target/product/base_system.mk
++++ b/target/product/base_system.mk
+@@ -279,6 +279,7 @@ PRODUCT_PACKAGES += \
+     sm \
+     snapuserd \
+     storaged \
++    su \
+     surfaceflinger \
+     svc \
+     system-build.prop \
+-- 
+2.53.0
+
